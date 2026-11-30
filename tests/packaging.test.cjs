@@ -13,23 +13,28 @@ const { configuration, ACTION_SHA, RUNTIME_IMAGE } = require('../claude-review/c
 const expr = value => '${{ ' + value + ' }}';
 
 // Exercise the actual composite entry commands with Actions-style environment
-// data. Disabled Claude review and irrelevant approval events need no network request.
+// data. Ineligible Claude review and irrelevant approval events need no network request.
 test('packaged dispatch gate and irrelevant approval events finish without credentials', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'automation-package-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const event = path.join(dir, 'event.json');
   const output = path.join(dir, 'output');
-  fs.writeFileSync(event, JSON.stringify({ repository: { full_name: 'fixture/project', default_branch: 'main' } }));
+  const draft = path.join(dir, 'draft.json');
+  const repository = { full_name: 'fixture/project', default_branch: 'main' };
+  fs.writeFileSync(event, JSON.stringify({ repository }));
+  fs.writeFileSync(draft, JSON.stringify({ repository, pull_request: { number: 1, state: 'open', draft: true,
+    head: { sha: 'a'.repeat(40), repo: repository }, base: { ref: 'main', repo: repository } } }));
   fs.writeFileSync(output, '');
   const env = { PATH: process.env.PATH, AUTOMATION_ROOT: root, GH_TOKEN: 'synthetic-unused-token',
     GITHUB_REPOSITORY: 'fixture/project', GITHUB_EVENT_NAME: 'push',
     GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output,
-    CLAUDE_REVIEW_ENABLED: 'false', OPERATION: 'source' };
+    GITHUB_RUN_ID: '1', OPERATION: 'source' };
   for (const name of ['claude-dispatch', 'pr-approval']) {
     const command = action(name).match(/^      run: (node .+)$/m)?.[1];
     assert.ok(command, `${name} must expose its packaged Node entrypoint`);
+    const dispatchEnv = { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_EVENT_PATH: draft };
     execFileSync('bash', ['-c', command], { env: { ...env,
-      GITHUB_EVENT_NAME: name === 'claude-dispatch' ? 'pull_request_target' : 'push' }, encoding: 'utf8' });
+      ...(name === 'claude-dispatch' ? dispatchEnv : {}) }, encoding: 'utf8' });
   }
   assert.match(fs.readFileSync(output, 'utf8'), /eligible=false/);
   const command = action('pr-approval').match(/^      run: (node .+)$/m)[1];
@@ -52,6 +57,7 @@ test('prepare outputs resolve to the shared package while retaining caller polic
 
 test('consumer review directly invokes pinned official Action with admitted configuration and OAuth', () => {
   const workflow = example('claude-review');
+  assert.doesNotMatch(workflow, /CLAUDE_PR_REVIEW_ENABLED|enabled:/);
   assert.ok(workflow.includes(`uses: anthropics/claude-code-action@${ACTION_SHA}`));
   for (const [input, output] of [['path_to_claude_code_executable', 'launcher'], ['prompt', 'prompt'], ['claude_args', 'claude_args']]) {
     assert.ok(workflow.includes(`${input}: ${expr(`steps.prepare.outputs.${output}`)}`));

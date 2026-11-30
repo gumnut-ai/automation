@@ -6,8 +6,8 @@ contains shared mechanics; repository policy and activation stay with callers.
 
 | Component | Interface |
 | --- | --- |
-| `actions/claude-dispatch` | `enabled` (default `false`); validate metadata and dispatch the trusted default-branch workflow |
-| `actions/claude-prepare` | `enabled`; re-fetch admission, create an execution check, build the isolated runtime; output validated identity, launcher, prompt and arguments |
+| `actions/claude-dispatch` | No inputs; validate metadata and dispatch the trusted default-branch workflow |
+| `actions/claude-prepare` | No inputs; re-fetch admission, create an execution check, build the isolated runtime; output validated identity, launcher, prompt and arguments |
 | `actions/claude-report` | Admission/check ID and official Action results; finish the execution check and retain sanitized usage. When inference did not complete, the check says so and gives the safe failure category and the manual re-request |
 | `actions/daemon-delivery` | `validate-proposal` (default `false`); resolves fresh native PR reviewer targets; exports `DAEMON_DELIVERY_TRUSTED` and `trusted-directory` |
 | `actions/dependency-delivery` | No inputs; preserves trusted helpers and constrains the pinned native gh-aw publishers; exports `DEPENDENCY_MAINTENANCE_TRUSTED` and `trusted-directory` |
@@ -43,11 +43,13 @@ re-fetches live metadata, accepts only open, non-draft same-repository PRs targe
 manual actors or automatic dispatch origins. Contributor code is never executed
 by the privileged reviewer jobs.
 
-The caller owns the official Claude App installation, the OAuth subscription
-secret `CLAUDE_CODE_OAUTH_TOKEN`, and `CLAUDE_PR_REVIEW_ENABLED` (exactly `true`
-activates review). OAuth is the supported inference credential. It also owns
-permissions, policy, required CI, review requirements, schedules and the standing
-approval App. Keep review disabled until those are deliberately configured.
+The caller owns the official Claude App installation and the OAuth subscription
+secret `CLAUDE_CODE_OAUTH_TOKEN`. OAuth is the supported inference credential. It
+also owns permissions, policy, required CI, review requirements, schedules and the
+standing approval App. Review runs whenever the caller workflow is installed on
+the default branch; there is no separate activation setting. Add the workflow
+only after those are deliberately configured, and disable it in GitHub Actions
+to stop new reviews.
 
 Runtime preparation reports the exact trusted service image pin when a pull
 fails or times out. The execution check receives the fixed preparation failure

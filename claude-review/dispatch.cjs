@@ -80,7 +80,6 @@ function eligiblePr(pr, ctx, number) {
 async function dispatch({ env, event, api }) {
   const ctx = context(env, event);
   requireValid(env.GITHUB_EVENT_NAME === 'pull_request_target');
-  if (env.CLAUDE_REVIEW_ENABLED !== 'true') return { eligible: false };
   const number = positiveInteger(event.pull_request?.number);
   const runId = positiveInteger(env.GITHUB_RUN_ID);
   const head = sha(event.pull_request?.head?.sha);
@@ -100,7 +99,6 @@ async function prepare({ env, event, api, output }) {
   const expectedHead = event.inputs?.expected_head ? sha(event.inputs.expected_head) : undefined;
   const originId = event.inputs?.origin_run_id ? positiveInteger(event.inputs.origin_run_id) : undefined;
   const skip = () => { output({ eligible: 'false' }); return { eligible: false }; };
-  if (env.CLAUDE_REVIEW_ENABLED !== 'true') return skip();
   const pr = await api('GET', `${ctx.root}/pulls/${number}`);
   if (!eligiblePr(pr, ctx, number)) return skip();
   const head = sha(pr.head.sha);
