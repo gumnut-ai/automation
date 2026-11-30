@@ -6,6 +6,7 @@ contains shared mechanics; repository policy and activation stay with callers.
 
 | Component | Interface |
 | --- | --- |
+| `.github/workflows/zizmor.yml` | Reusable read-only audit of the caller's workflows. Optional `min-severity` and `version` inputs. |
 | `actions/claude-dispatch` | `enabled` (default `false`); validate metadata and dispatch the trusted default-branch workflow |
 | `actions/claude-prepare` | `enabled`; re-fetch admission, create an execution check, build the isolated runtime; output validated identity, launcher, prompt and arguments |
 | `actions/claude-report` | Admission/check ID and official Action results; finish the execution check and retain sanitized usage. When inference did not complete, the check says so and gives the safe failure category and the manual re-request |
@@ -17,6 +18,17 @@ contains shared mechanics; repository policy and activation stay with callers.
 | `actions/pr-approval` | `operation`: `source`, `route`, `inspect`, or `publish`; bot identity, numbers and publisher token as applicable; no activation setting |
 
 See each `action.yml` for exact input and output names.
+
+## Reuse the zizmor workflow
+
+In a caller workflow, set `permissions: { contents: read }` and call
+`gumnut-ai/automation/.github/workflows/zizmor.yml@<full-commit-sha>` at the
+job level. The audit checks out the calling repository, uses its zizmor
+configuration, and reports findings as GitHub annotations. The caller owns the
+event and path filters. Use `with.min-severity` to set a local reporting threshold
+and `with.version` for an exact version supported by the pinned zizmor action.
+By default the scan uses the scanner's reporting threshold and the scanner
+release locked by the pinned action.
 
 ## Use in a consumer
 

@@ -99,12 +99,20 @@ test('approval example keeps native admission receipt and separates protected pu
 });
 
 test('runnable workflows and composites pin external actions and never persist checkout credentials', () => {
-  const files = ['.github/workflows/ci.yml', ...['claude-review', 'pr-approval-request', 'pr-approval-coordinator'].map(name => `examples/consumer/.github/workflows/${name}.yml`),
+  const workflows = fs.readdirSync(path.join(root, '.github/workflows'))
+    .filter(file => /\.ya?ml$/.test(file))
+    .map(file => `.github/workflows/${file}`);
+  const files = [...workflows, ...['claude-review', 'pr-approval-request', 'pr-approval-coordinator'].map(name => `examples/consumer/.github/workflows/${name}.yml`),
     ...['claude-dispatch', 'claude-prepare', 'claude-report', 'pr-approval', 'codex-runtime'].map(name => `actions/${name}/action.yml`)];
   for (const file of files) {
     const text = read(file);
     for (const match of text.matchAll(/^\s+(?:- )?uses: ([^\s#]+)/gm)) {
-      assert.match(match[1], /^[\w.-]+\/[\w./-]+@[a-f0-9]{40}$/, file);
+      const reference = match[1];
+      if (reference.startsWith('./')) {
+        assert.ok(workflows.includes(file) && workflows.includes(reference.slice(2)), `${file}: ${reference}`);
+      } else {
+        assert.match(reference, /^[\w.-]+\/[\w./-]+@[a-f0-9]{40}$/, file);
+      }
     }
     const checkouts = [...text.matchAll(/uses: actions\/checkout@/g)].length;
     assert.equal([...text.matchAll(/persist-credentials: false/g)].length, checkouts, file);
