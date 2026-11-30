@@ -1,9 +1,5 @@
 name: Prepare isolated Claude review
 description: Validate a trusted review request and prepare the credential-free execution runtime.
-inputs:
-  enabled:
-    description: Explicit repository activation gate.
-    default: 'false'
 outputs:
   eligible:
     description: Whether live PR and origin admission succeeded.
@@ -38,7 +34,6 @@ runs:
       env:
         AUTOMATION_ROOT: ${{ github.action_path }}/../..
         GH_TOKEN: ${{ github.token }}
-        CLAUDE_REVIEW_ENABLED: ${{ inputs.enabled }}
       run: node "$AUTOMATION_ROOT/claude-review/dispatch.cjs" prepare
     - name: Prepare shared configuration
       id: config

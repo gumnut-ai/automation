@@ -22,7 +22,6 @@ function fixture(mode = 'prepare') {
   const env = {
     GITHUB_REPOSITORY: fullName, GITHUB_EVENT_NAME: mode === 'dispatch' ? 'pull_request_target' : 'workflow_dispatch',
     GITHUB_REF: 'refs/heads/main', GITHUB_RUN_ID: '12345', GITHUB_ACTOR: 'github-actions[bot]',
-    CLAUDE_REVIEW_ENABLED: 'true',
   };
   const event = {
     repository: { full_name: fullName, default_branch: 'main' },
@@ -183,19 +182,20 @@ test('forks, drafts, closed PRs, other repositories and bases have no write side
   await rejected('prepare', f);
 });
 
-test('disabled setting and nonwriters cannot dispatch or create checks', async () => {
+test('dispatch and prepare need no separate activation setting', async () => {
+  for (const value of [undefined, '', 'false']) {
+    const d = fixture('dispatch');
+    const p = fixture();
+    // An obsolete caller variable must not disable a review workflow that is
+    // installed and has upgraded to the activation-free action interface.
+    if (value !== undefined) d.env.CLAUDE_REVIEW_ENABLED = p.env.CLAUDE_REVIEW_ENABLED = value;
+    assert.deepEqual(await dispatch(d), { eligible: true });
+    assert.deepEqual(await prepare(p), { eligible: true });
+  }
+});
+
+test('nonwriters cannot dispatch or create checks', async () => {
   for (const mode of ['dispatch', 'prepare']) {
-    for (const actorType of ['User', 'Bot']) {
-      for (const value of [undefined, 'false', 'TRUE', 'true\n']) {
-        const f = fixture(mode);
-        const actor = { type: actorType, login: actorType === 'Bot' ? 'publisher[bot]' : 'writer' };
-        if (mode === 'dispatch') f.event.sender = actor;
-        else f.responses.origin.actor = actor;
-        f.env.CLAUDE_REVIEW_ENABLED = value;
-        await rejected(mode, f);
-        assert.deepEqual(f.calls, []);
-      }
-    }
     for (const permission of ['read', 'triage', undefined]) {
       const f = fixture(mode);
       f.responses.permission.permission = permission;
