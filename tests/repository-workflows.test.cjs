@@ -1,0 +1,77 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/claude-review.yml'), 'utf8');
+const context = () => ({ repository: 'example/project', event_name: 'pull_request_target', event: {
+  repository: { default_branch: 'main' }, sender: { type: 'User' },
+  pull_request: { state: 'open', draft: false, head: { repo: { full_name: 'example/project' } }, base: { ref: 'main', repo: { full_name: 'example/project' } } },
+} });
+test('caller admits eligible PRs without an activation setting and rejects forks, drafts and other bases', () => {
+  const expression = workflow.match(/    if: >-\n([\s\S]*?)    runs-on:/)?.[1];
+  assert.ok(expression);
+  const admits = new Function('github', `return (${expression});`);
+  assert.doesNotMatch(workflow, /CLAUDE_PR_REVIEW_ENABLED|enabled:/);
+  assert.equal(admits(context()), true);
+  for (const alter of [c => { c.event.pull_request.head.repo.full_name = 'fork/project'; }, c => { c.event.pull_request.draft = true; }, c => { c.event.pull_request.state = 'closed'; }, c => { c.event.pull_request.base.ref = 'other'; }, c => { c.event_name = 'issue_comment'; }]) {
+    const c = context(); alter(c);
+    assert.equal(admits(c), false);
+  }
+});
+test('worker admits only default-branch dispatch and the known automation invoker', () => {
+  const expression = workflow.split('  review:')[1].match(/    if: >-\n([\s\S]*?)    runs-on:/)?.[1];
+  assert.ok(expression);
+  const admits = new Function('github', 'format', `return (${expression});`);
+  const c = context(); c.event_name = 'workflow_dispatch'; c.ref = 'refs/heads/main';
+  const format = (template, value) => template.replace('{0}', value);
+  assert.equal(admits(c, format), true);
+  c.ref = 'refs/heads/contributor';
+  assert.equal(admits(c, format), false);
+  c.ref = 'refs/heads/main'; c.event.sender = { type: 'Bot', login: 'outside[bot]' };
+  assert.equal(admits(c, format), false);
+  c.event.sender.login = 'github-actions[bot]';
+  assert.equal(admits(c, format), true);
+});
+test('official Action stays direct with App OAuth auth and shared configuration', () => {
+  const [dispatch, review] = workflow.split('  review:');
+  assert.doesNotMatch(dispatch, /secrets\.|id-token:|anthropics\//);
+  assert.match(review, /anthropics\/claude-code-action@2dca132ff0e0c4094ce6048b422c6915a071210b/);
+  assert.match(review, /claude_code_oauth_token: \$\{\{ secrets.CLAUDE_CODE_OAUTH_TOKEN \}\}/);
+  assert.doesNotMatch(review, /anthropic_api_key:|github_token:|contents: write/);
+  for (const field of ['launcher', 'prompt', 'claude_args']) assert.ok(review.includes(`steps.prepare.outputs.${field}`));
+  assert.match(review, /if: steps.prepare.outputs.eligible == 'true'/);
+  assert.match(review, /if: always\(\)\n\s+uses: gumnut-ai\/automation\/actions\/claude-report@/);
+  assert.equal((workflow.match(/ref: \$\{\{ github.sha \}\}/g) || []).length, 2);
+  assert.doesNotMatch(workflow, /persist-credentials: true|ref: \$\{\{[^}]*(?:head|refs\/pull)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../.github/claude-review/INSTRUCTIONS.md'), 'utf8'), /Native `Read`, `Grep`, and `Glob`/);
+});
+test('Claude and standing approval each use a consistent immutable version', () => {
+  const read = file => fs.readFileSync(path.join(__dirname, '../.github/workflows', file), 'utf8');
+  const pins = (text, component) => [...text.matchAll(new RegExp(`gumnut-ai/automation/actions/${component}@([^\\s]+)`, 'g'))].map(match => match[1]);
+  const claudePins = pins(read('claude-review.yml'), 'claude-[a-z-]+');
+  const approvalFiles = ['pr-approval-request.yml', 'pr-approval-coordinator.yml'];
+  const approvalPins = approvalFiles.flatMap(file => pins(read(file), 'pr-approval'));
+  assert.equal(claudePins.length, 3);
+  assert.equal(approvalPins.length, 4);
+  // Independent components can advance without upgrading the isolated Claude runtime.
+  for (const group of [claudePins, approvalPins]) {
+    assert.ok(group.length > 0);
+    assert.equal(new Set(group).size, 1);
+    assert.match(group[0], /^[a-f0-9]{40}$/);
+  }
+});
+
+// Publication credentials must not cross into admission, assessment or inference.
+test('repository approval publisher keeps the App key and token behind its environment', () => {
+  const read = name => fs.readFileSync(path.join(__dirname, '../.github/workflows', name + '.yml'), 'utf8');
+  const request = read('pr-approval-request');
+  const [assessment, publication] = read('pr-approval-coordinator').split(/^  publish:\n/m);
+  assert.ok(publication);
+  assert.doesNotMatch(request + assessment, /secrets\.|publish-token:|create-github-app-token|: write/);
+  assert.match(publication, /environment: pr-approval-publisher/);
+  assert.match(publication, /permission-pull-requests: write/);
+  assert.match(publication, /repositories: \$\{\{ github.event.repository.name \}\}/);
+  assert.match(publication, /needs.assess.outputs.actionable == 'true'/);
+  assert.match(publication, /publish-token: \$\{\{ steps.app.outputs.token \}\}/);
+  assert.doesNotMatch(read('claude-review'), /PR_APPROVAL_APP_PRIVATE_KEY|publish-token:/);
+});

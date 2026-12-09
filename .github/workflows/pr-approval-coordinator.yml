@@ -1,0 +1,119 @@
+name: PR approval coordinator
+on: # zizmor: ignore[dangerous-triggers] -- Trusted default-branch code re-fetches metadata; no source artifacts, contributor checkout, or dependencies.
+  workflow_run:
+    workflows: ['*', '!PR approval coordinator']
+    types: [completed]
+  schedule:
+    # Review-thread resolution has no Actions trigger, so a sweep catches it.
+    # Times are UTC. Hourly on weekdays from about 08:00 to 23:00 Pacific, and
+    # every four hours otherwise; this repository's approvals are not time-critical.
+    - cron: '7 15-23 * * 1-5' # Weekdays, Pacific morning to afternoon.
+    - cron: '7 0-6 * * 2-6' # Weekdays, Pacific evening (next day in UTC).
+    - cron: '7 7-11/4 * * 1-5' # Weekday nights.
+    - cron: '7 7-23/4 * * 6' # Saturday.
+    - cron: '7 3-23/4 * * 0' # Sunday.
+    - cron: '7 3 * * 1' # Sunday evening Pacific.
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  issues: read
+  checks: read
+  statuses: read
+env:
+  PR_APPROVAL_BOT_LOGIN: ${{ vars.PR_APPROVAL_BOT_LOGIN || 'gumnut-reviewer[bot]' }}
+jobs:
+  assess:
+    name: Approval assessment
+    if: >-
+      (github.event_name == 'schedule' ||
+       (github.event.workflow_run.name != 'PR approval coordinator' &&
+        ((startsWith(github.event.workflow_run.path, '.github/workflows/pr-approval-request.yml') && github.event.workflow_run.conclusion == 'success') ||
+         (!startsWith(github.event.workflow_run.path, '.github/workflows/pr-approval-request.yml') &&
+          contains(fromJSON('["success","neutral","skipped"]'), github.event.workflow_run.conclusion) &&
+          github.event.workflow_run.pull_requests[0].number))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # CI completions for one PR/head may arrive together. Preserve the running
+    # assessment and let native concurrency replace only older pending CI work.
+    # Requests need their own admission receipt, so they cannot replace CI work.
+    concurrency:
+      group: >-
+        approval-assessment-${{
+          github.event_name == 'workflow_run' &&
+          contains(fromJSON('["success","neutral","skipped"]'), github.event.workflow_run.conclusion) &&
+          github.event.workflow_run.path &&
+          !startsWith(github.event.workflow_run.path, '.github/workflows/pr-approval-request.yml') &&
+          github.event.workflow_run.pull_requests[0].number &&
+          !github.event.workflow_run.pull_requests[1] &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_sha &&
+          format('ci-{0}-{1}', github.event.workflow_run.pull_requests[0].number, github.event.workflow_run.head_sha) ||
+          format('run-{0}', github.run_id)
+        }}
+      cancel-in-progress: false
+    outputs:
+      eligible: ${{ steps.route.outputs.eligible }}
+      numbers: ${{ steps.inspect.outputs.numbers }}
+      actionable: ${{ steps.inspect.outputs.actionable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Re-fetch routing metadata
+        id: route
+        uses: gumnut-ai/automation/actions/pr-approval@a9db381acd511bdf0e16564a200517df96c3a144 # reviewed mode-free approval commit; zizmor: ignore[ref-version-mismatch]
+        with:
+          operation: route
+      - name: Assess standing sign-offs
+        id: inspect
+        if: steps.route.outputs.eligible == 'true'
+        uses: gumnut-ai/automation/actions/pr-approval@a9db381acd511bdf0e16564a200517df96c3a144 # reviewed mode-free approval commit; zizmor: ignore[ref-version-mismatch]
+        with:
+          operation: inspect
+          bot-login: ${{ env.PR_APPROVAL_BOT_LOGIN }}
+          numbers: ${{ steps.route.outputs.numbers }}
+  publish:
+    name: Approval publication
+    needs: assess
+    if: needs.assess.outputs.eligible == 'true' && needs.assess.outputs.actionable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.assess.outputs.numbers) }}
+    environment: pr-approval-publisher
+    concurrency:
+      group: pr-approval-${{ matrix.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Create isolated reviewer App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.PR_APPROVAL_APP_ID }}
+          private-key: ${{ secrets.PR_APPROVAL_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-pull-requests: write
+      - name: Reassess and publish once
+        uses: gumnut-ai/automation/actions/pr-approval@a9db381acd511bdf0e16564a200517df96c3a144 # reviewed mode-free approval commit; zizmor: ignore[ref-version-mismatch]
+        with:
+          operation: publish
+          bot-login: ${{ env.PR_APPROVAL_BOT_LOGIN }}
+          publish-token: ${{ steps.app.outputs.token }}
+          number: ${{ matrix.number }}
