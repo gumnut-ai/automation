@@ -16,7 +16,7 @@ const AGENT_IMAGE = require('./image.cjs');
 const OAUTH = 'sk-ant-oat01-container-fixture-not-a-real-token';
 const APP_TOKEN = 'ghs_' + 'T'.repeat(36);
 const CANARY = 'HOST_CREDENTIAL_MUST_NEVER_ENTER_AGENT';
-const ACTION_SHA = '2dca132ff0e0c4094ce6048b422c6915a071210b';
+const { ACTION_SHA } = require('../config.cjs');
 const INLINE_ARGS = ['--no-env-file', '--config=${GITHUB_ACTION_PATH}/bunfig.toml', 'run', '${GITHUB_ACTION_PATH}/src/mcp/github-inline-comment-server.ts'];
 
 async function docker(args, { env = {} } = {}) {
@@ -247,7 +247,7 @@ const fs=require('node:fs'),net=require('node:net');
     try {
     const actionDir=await fs.realpath(process.env.CLAUDE_REVIEW_TRUSTED_ACTION_DIR);
     const sdkDir=path.join(actionDir,'node_modules','@anthropic-ai','claude-agent-sdk');
-    assert.equal(JSON.parse(await fs.readFile(path.join(sdkDir,'package.json'),'utf8')).version,'0.3.295');
+    assert.equal(JSON.parse(await fs.readFile(path.join(sdkDir,'package.json'),'utf8')).version,'0.3.332');
     const { query }=await import(pathToFileURL(path.join(sdkDir,'sdk.mjs')).href);
     const launcherDir=path.join(dir,'sdk-launcher');
     await fs.mkdir(launcherDir);
