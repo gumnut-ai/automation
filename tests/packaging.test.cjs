@@ -105,7 +105,7 @@ test('approval example keeps native admission receipt and separates protected pu
 });
 
 test('runnable workflows and composites pin external actions and never persist checkout credentials', () => {
-  const files = ['.github/workflows/ci.yml', ...['claude-review', 'pr-approval-request', 'pr-approval-coordinator'].map(name => `examples/consumer/.github/workflows/${name}.yml`),
+  const files = [...fs.readdirSync(path.join(root, '.github/workflows')).filter(name => name.endsWith('.yml')).map(name => `.github/workflows/${name}`), ...['claude-review', 'pr-approval-request', 'pr-approval-coordinator'].map(name => `examples/consumer/.github/workflows/${name}.yml`),
     ...['claude-dispatch', 'claude-prepare', 'claude-report', 'pr-approval', 'codex-runtime'].map(name => `actions/${name}/action.yml`)];
   for (const file of files) {
     const text = read(file);

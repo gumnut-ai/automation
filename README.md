@@ -81,6 +81,22 @@ separately; uninstalling the reviewer App also revokes publication access.
 Neither action dismisses approvals already submitted. Legacy activation-mode
 variables no longer affect these actions; remove them when updating consumers.
 
+## Reviews in this repository
+
+This repository also consumes the published review and approval actions. Its
+workflows pin previously reviewed shared commits, so a PR changing those actions
+cannot replace the privileged implementation used to review or approve itself.
+Claude reviews automatically after eligible same-repository PR events; Codex
+supplies its independent sign-off through the installed integration. The approval
+coordinator requires both sign-offs and passing current-head CI before publishing
+with the separate reviewer App. Approval does not merge or release code.
+
+Before merging the initial installation, configure the publisher environment and
+App access described above. The organization-level subscription secret and App ID
+may be inherited; the private key stays in `pr-approval-publisher`, restricted to
+`main`. After merge, verify the review-to-approval path on an eligible PR. Static
+checks cannot establish credential readiness or successful hosted publication.
+
 ## Native daemon human review handoff
 
 `actions/daemon-delivery` runs in a trusted native gh-aw safe-output job after
