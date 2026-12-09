@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { ACTION_SHA } = require('../claude-review/config.cjs');
 const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/claude-review.yml'), 'utf8');
 const context = () => ({ repository: 'example/project', event_name: 'pull_request_target', event: {
   repository: { default_branch: 'main' }, sender: { type: 'User' },
@@ -35,7 +36,7 @@ test('worker admits only default-branch dispatch and the known automation invoke
 test('official Action stays direct with App OAuth auth and shared configuration', () => {
   const [dispatch, review] = workflow.split('  review:');
   assert.doesNotMatch(dispatch, /secrets\.|id-token:|anthropics\//);
-  assert.match(review, /anthropics\/claude-code-action@2dca132ff0e0c4094ce6048b422c6915a071210b/);
+  assert.ok(review.includes(`uses: anthropics/claude-code-action@${ACTION_SHA}`));
   assert.match(review, /claude_code_oauth_token: \$\{\{ secrets.CLAUDE_CODE_OAUTH_TOKEN \}\}/);
   assert.doesNotMatch(review, /anthropic_api_key:|github_token:|contents: write/);
   for (const field of ['launcher', 'prompt', 'claude_args']) assert.ok(review.includes(`steps.prepare.outputs.${field}`));

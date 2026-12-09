@@ -90,7 +90,7 @@ jobs:
       - name: Review independently with Claude
         if: steps.prepare.outputs.eligible == 'true'
         id: claude
-        # Bundles CLI 2.1.295 and SDK 0.3.295; matches the shared runtime contract.
+        # Host defaults: CLI 2.1.332 and SDK 0.3.332; isolated CLI remains 2.1.295.
         # Opus 5.5 requires CLI >= 2.1.280.
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         env:

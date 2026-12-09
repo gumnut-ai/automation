@@ -33,7 +33,10 @@ Use a GitHub-hosted Linux runner with Docker; shared scripts use its Node runtim
 Keep `anthropics/claude-code-action` directly in the consumer workflow, pinned to
 the `ACTION_SHA` exported by `claude-review/config.cjs`. Its official App exchange
 and SDK stay on the host; the custom launcher starts a nonroot, read-only CLI
-container without host credentials. A model proxy and allowlisted MCP gateway
+container without host credentials. The host Action/SDK and isolated CLI have
+independent version pins; qualify their selected pair with the provider-free
+container suite rather than assuming their versions must match. A model proxy
+and allowlisted MCP gateway
 mediate inference and GitHub access. The GitHub backend exposes read tools only.
 A summary backend posts only to the admitted PR, using its validated host identity
 instead of model-supplied destinations. Local review policy must use
