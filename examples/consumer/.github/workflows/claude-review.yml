@@ -46,7 +46,7 @@ jobs:
           ref: ${{ github.sha }} # PR target SHA, never the contributor head.
           persist-credentials: false
       - name: Dispatch trusted reviewer
-        uses: gumnut-ai/automation/actions/claude-dispatch@9ffe59ead3a8c6dc5f2f12f767670d0e42d901f0 # immutable qualified runtime source; zizmor: ignore[ref-version-mismatch]
+        uses: gumnut-ai/automation/actions/claude-dispatch@13ee2397858c341fa42ccb1fc4ed9fa85c4b48cd # immutable qualified runtime source; zizmor: ignore[ref-version-mismatch]
 
   review:
     if: >-
@@ -75,7 +75,7 @@ jobs:
 
       - name: Validate review request
         id: prepare
-        uses: gumnut-ai/automation/actions/claude-prepare@9ffe59ead3a8c6dc5f2f12f767670d0e42d901f0 # immutable qualified runtime source; zizmor: ignore[ref-version-mismatch]
+        uses: gumnut-ai/automation/actions/claude-prepare@13ee2397858c341fa42ccb1fc4ed9fa85c4b48cd # immutable qualified runtime source; zizmor: ignore[ref-version-mismatch]
 
       - name: Require subscription authentication
         if: steps.prepare.outputs.eligible == 'true'
@@ -115,7 +115,7 @@ jobs:
 
       - name: Report execution and sanitized usage
         if: always()
-        uses: gumnut-ai/automation/actions/claude-report@9ffe59ead3a8c6dc5f2f12f767670d0e42d901f0 # immutable qualified runtime source; zizmor: ignore[ref-version-mismatch]
+        uses: gumnut-ai/automation/actions/claude-report@13ee2397858c341fa42ccb1fc4ed9fa85c4b48cd # immutable qualified runtime source; zizmor: ignore[ref-version-mismatch]
         with:
           eligible: ${{ steps.prepare.outputs.eligible }}
           check-id: ${{ steps.prepare.outputs.check_id }}
