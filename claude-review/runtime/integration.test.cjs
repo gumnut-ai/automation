@@ -247,7 +247,7 @@ const fs=require('node:fs'),net=require('node:net');
     try {
     const actionDir=await fs.realpath(process.env.CLAUDE_REVIEW_TRUSTED_ACTION_DIR);
     const sdkDir=path.join(actionDir,'node_modules','@anthropic-ai','claude-agent-sdk');
-    assert.equal(JSON.parse(await fs.readFile(path.join(sdkDir,'package.json'),'utf8')).version,'0.3.332');
+    assert.equal(JSON.parse(await fs.readFile(path.join(sdkDir,'package.json'),'utf8')).version,'0.3.333');
     const { query }=await import(pathToFileURL(path.join(sdkDir,'sdk.mjs')).href);
     const launcherDir=path.join(dir,'sdk-launcher');
     await fs.mkdir(launcherDir);
@@ -287,9 +287,14 @@ exports.startServices=async({sessionDir,mcpConfig})=>{
         env:{...env,CLAUDE_CODE_ENTRYPOINT:'sdk-ts'},abortController,
         model:'claude-opus-5-5',maxTurns:8,permissionMode:'dontAsk',settingSources:[],
         tools:['Read','Agent'],allowedTools:['Read','Agent(haiku-helper)','mcp__github__get_file_contents'],
-        mcpServers:hostConfig.mcpServers,
         agents:{'haiku-helper':{description:'Read fixture source',prompt:'Read only the fixture through MCP and Read.',model:'claude-haiku-5-5',tools:['Read','mcp__github__get_file_contents'],maxTurns:6}},
-        extraArgs:{restricted:null,settings:'.github/claude-review/settings.json'},
+        // The official Action passes inline MCP configuration through extraArgs.
+        // Use that path so the launcher exercises its production argument handling.
+        extraArgs:{
+          restricted:null,
+          settings:'.github/claude-review/settings.json',
+          'mcp-config':JSON.stringify(hostConfig),
+        },
         stderr: data => {diagnostics.cli.stderr=safe((diagnostics.cli.stderr||'')+data);},
       }});
       for await (const event of conversation) {
