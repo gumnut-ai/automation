@@ -124,7 +124,9 @@ test('CI is read-only and provider-free and exercises the pinned real backend wi
   assert.match(ci, /run: npm test/);
   assert.match(ci, /docker build --tag .+ claude-review\/runtime/);
   assert.match(ci, /node claude-review\/runtime\/services\.cjs/);
-  assert.ok(ci.includes(`ref: ${ACTION_SHA}`));
+  const backend = ci.match(/repository: anthropics\/claude-code-action\n          ref: ([a-f0-9]{40})\n          path: \.trusted-claude-action\n          persist-credentials: false/);
+  assert.ok(backend, 'Qualify the exact official Action checkout with credentials disabled');
+  assert.equal(backend[1], ACTION_SHA);
   assert.match(ci, /\.BUN_IMAGE/);
   assert.match(ci, /install --frozen-lockfile --ignore-scripts --production/);
   assert.match(ci, /CLAUDE_REVIEW_RUN_CONTAINER_TESTS: '1'/);
