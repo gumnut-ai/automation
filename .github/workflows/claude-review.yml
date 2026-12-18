@@ -90,7 +90,7 @@ jobs:
       - name: Review independently with Claude
         if: steps.prepare.outputs.eligible == 'true'
         id: claude
-        # Host defaults: CLI 2.1.335 and SDK 0.3.335; isolated CLI remains 2.1.295.
+        # Host defaults: CLI 2.1.336 and SDK 0.3.336; isolated CLI remains 2.1.295.
         # Opus 5.5 requires CLI >= 2.1.280.
         uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
         env:
