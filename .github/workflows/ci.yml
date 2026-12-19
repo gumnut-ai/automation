@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: anthropics/claude-code-action
-          ref: 8691f69327002595490e21392d8cf8d0308763df
+          ref: 55f40d5a5f8e26ab89392273c9ba4aa91db07a19
           path: .trusted-claude-action
           persist-credentials: false
       - name: Install frozen production backend dependencies
