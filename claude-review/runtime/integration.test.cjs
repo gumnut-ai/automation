@@ -247,7 +247,7 @@ const fs=require('node:fs'),net=require('node:net');
     try {
     const actionDir=await fs.realpath(process.env.CLAUDE_REVIEW_TRUSTED_ACTION_DIR);
     const sdkDir=path.join(actionDir,'node_modules','@anthropic-ai','claude-agent-sdk');
-    assert.equal(JSON.parse(await fs.readFile(path.join(sdkDir,'package.json'),'utf8')).version,'0.3.336');
+    assert.equal(JSON.parse(await fs.readFile(path.join(sdkDir,'package.json'),'utf8')).version,'0.3.337');
     const { query }=await import(pathToFileURL(path.join(sdkDir,'sdk.mjs')).href);
     const launcherDir=path.join(dir,'sdk-launcher');
     await fs.mkdir(launcherDir);
