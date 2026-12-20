@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const agents = require('./agents.json');
 
-const ACTION_SHA = '55f40d5a5f8e26ab89392273c9ba4aa91db07a19';
+const ACTION_SHA = 'd305b0f28abc435c6c13fb5a49abec683fbfc74f';
 const RUNTIME_IMAGE = require('./runtime/image.cjs');
 const ALLOWED_TOOLS = 'ToolSearch,Agent(haiku-helper),Read,Grep,Glob,mcp__github__pull_request_read,mcp__github__get_file_contents,mcp__github__get_commit,mcp__github__list_commits,mcp__github__search_code,mcp__github__issue_read,mcp__review_summary__add_review_summary,mcp__github_inline_comment__create_inline_comment';
 // The official Action expands its own GITHUB_ACTION_PATH when parsing args.
