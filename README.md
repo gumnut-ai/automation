@@ -35,8 +35,8 @@ the `ACTION_SHA` exported by `claude-review/config.cjs`. Its official App exchan
 and SDK stay on the host; the custom launcher starts a nonroot, read-only CLI
 container without host credentials. The host Action/SDK and isolated CLI have
 independent version pins; qualify their selected pair with the provider-free
-container suite rather than assuming their versions must match. The v1.0.296
-Action defaults to host CLI 2.1.337 and Agent SDK 0.3.337; the isolated CLI remains
+container suite rather than assuming their versions must match. Action v1.0.298
+defaults to CLI 2.1.345 and locks Agent SDK 0.3.337. The caller uses isolated CLI
 2.1.295. Keep the official Action pin in both caller workflows, `ACTION_SHA`, the
 CI backend checkout and the SDK version assertion aligned for each update. A
 model proxy and allowlisted MCP gateway mediate inference and GitHub access. The GitHub backend exposes read tools only.
