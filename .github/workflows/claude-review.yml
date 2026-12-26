@@ -92,7 +92,7 @@ jobs:
         id: claude
         # Host defaults: CLI 2.1.337 and SDK 0.3.337; isolated CLI remains 2.1.295.
         # Opus 5.5 requires CLI >= 2.1.280.
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_REVIEW_OWNER: ${{ steps.prepare.outputs.owner }}
           CLAUDE_REVIEW_REPO: ${{ steps.prepare.outputs.repo }}
